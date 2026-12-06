@@ -1,3 +1,6 @@
 ---
+bird_version: 1
 bird_ipv4_config: []
 bird_ipv6_config: []
+bird_config: []
+bird_config_change_action: reloaded

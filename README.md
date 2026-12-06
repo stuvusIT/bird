@@ -2,6 +2,7 @@
 
 This role installs and configures
 [the BIRD Internet Routing Daemon](https://bird.network.cz) on an APT-based system.
+For historical reasons, the default is Bird 1, but versions 2 and 3 can be selected via `bird_version`.
 
 ## Example Playbook
 
@@ -98,9 +99,24 @@ The general policy is as follows:
 * On a `dict` each key-value pair turns into `key: { value };` and the policy is applied recursively
   on the values.
 
+## BIRD 2 and 3
+
+Set `bird_version: 2` (resp. `3`) to install the `bird2` (resp. `bird3`) package instead of `bird`.
+BIRD 2 and 3 run a single daemon for IPv4 and IPv6, so the config goes into `bird_config` (same configuration language).
+For BIRD 2 or 3 `bird_ipv4_config` and `bird_ipv6_config` are ignored, `/etc/bird/bird6.conf` is removed and `bird6.service` is left alone.
+Note that the BIRD 2 config syntax differs slightly from version 1, see [the BIRD 2 documentation](https://bird.network.cz/?get_doc&v=20&f=bird-3.html).
+
+## Applying config changes
+
+By default a changed config is applied with `birdc configure` (`bird_config_change_action: reloaded`).
+Set `bird_config_change_action: restarted` to restart the daemon instead.
+
 ## Role variable defaults
 
 | Name               | Default | Description                                        |
 | :----------------- | :------ | :------------------------------------------------- |
 | `bird_ipv4_config` | `[]`    | [#configuration-language](#configuration-language) |
 | `bird_ipv6_config` | `[]`    | [#configuration-language](#configuration-language) |
+| `bird_version`     | `1`     | `1`, `2` or `3` (package `bird`, `bird2`, `bird3`) |
+| `bird_config`      | `[]`    | BIRD 2/3 config, [#bird-2-and-3](#bird-2-and-3)                  |
+| `bird_config_change_action` | `reloaded` | `reloaded` or `restarted`, [#applying-config-changes](#applying-config-changes) |

@@ -1,19 +1,18 @@
 ---
-- name: Install BIRD
+- name: Install BIRD {{ bird_version }}.x
   apt:
-    name:
-      - bird
+    name: "bird{{ bird_version | int if bird_version | int >= 2 else '' }}"
 
-- name: Instantiate BIRD IPv4 config
+- name: Instantiate BIRD config
   template:
     src: bird.conf.j2
     dest: /etc/bird/bird.conf
   vars:
-    bird_fact_config: "{{ bird_ipv4_config }}"
+    bird_fact_config: "{{ bird_config if bird_version | int >= 2 else bird_ipv4_config }}"
   notify:
     - Reload bird service if required
 
-- name: Instantiate BIRD IPv6 config
+- name: Instantiate BIRD 1.x IPv6 config
   vars:
     bird_fact_config: "{{ bird_ipv6_config }}"
   template:
@@ -21,17 +20,27 @@
     dest: /etc/bird/bird6.conf
   notify:
     - Reload bird6 service if required
+  when: bird_version | int == 1
+
+- name: Remove stale BIRD 1.x IPv6 config
+  file:
+    path: /etc/bird/bird6.conf
+    state: absent
+  when: bird_version | int >= 2
 
 - meta: flush_handlers
 
 - name: Configure bird service
   service:
     name: bird
-    enabled: "{{ bird_ipv4_config != [] }}"
-    state: "{% if bird_ipv4_config != [] %}started{% else %}stopped{% endif %}"
+    enabled: "{{ bird_fact_active }}"
+    state: "{{ 'started' if bird_fact_active else 'stopped' }}"
+  vars:
+    bird_fact_active: "{{ (bird_config if bird_version | int >= 2 else bird_ipv4_config) != [] }}"
 
 - name: Configure bird6 service
   service:
     name: bird6
     enabled: "{{ bird_ipv6_config != [] }}"
     state: "{% if bird_ipv6_config != [] %}started{% else %}stopped{% endif %}"
+  when: bird_version | int == 1
